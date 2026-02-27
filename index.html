@@ -1,0 +1,643 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDT Quiz - Syntax-Directed Translation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4a148c 0%, #7b1fa2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .progress-bar {
+            background: #e0e0e0;
+            height: 6px;
+            width: 100%;
+        }
+
+        .progress {
+            background: #4caf50;
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .quiz-container {
+            padding: 30px;
+        }
+
+        .question-number {
+            color: #7b1fa2;
+            font-weight: bold;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .question {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+            background: white;
+        }
+
+        .option:hover:not(.disabled) {
+            border-color: #7b1fa2;
+            background: #f3e5f5;
+        }
+
+        .option.correct {
+            background: #c8e6c9 !important;
+            border-color: #4caf50 !important;
+            color: #2e7d32;
+        }
+
+        .option.wrong {
+            background: #ffcdd2 !important;
+            border-color: #f44336 !important;
+            color: #c62828;
+        }
+
+        .option.disabled {
+            cursor: default;
+        }
+
+        .feedback {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.correct {
+            background: #e8f5e9;
+            border-left: 5px solid #4caf50;
+        }
+
+        .feedback.wrong {
+            background: #ffebee;
+            border-left: 5px solid #f44336;
+        }
+
+        .feedback h3 {
+            margin-bottom: 10px;
+        }
+
+        .feedback.correct h3 {
+            color: #2e7d32;
+        }
+
+        .feedback.wrong h3 {
+            color: #c62828;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #7b1fa2;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #6a1b9a;
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .score-display {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .score-display h2 {
+            font-size: 2.5em;
+            color: #4a148c;
+            margin-bottom: 20px;
+        }
+
+        .score-display .score {
+            font-size: 4em;
+            font-weight: bold;
+            color: #7b1fa2;
+        }
+
+        .score-display .message {
+            margin-top: 20px;
+            font-size: 1.2em;
+            color: #666;
+        }
+
+        .restart-btn {
+            margin-top: 30px;
+            padding: 15px 40px;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+        }
+
+        .restart-btn:hover {
+            background: #43a047;
+        }
+
+        code {
+            background: #f5f5f5;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Syntax-Directed Translation (SDT)</h1>
+            <p>Compiler Design - Quiz</p>
+        </div>
+        <div class="progress-bar">
+            <div class="progress" id="progress"></div>
+        </div>
+        <div class="quiz-container" id="quiz-container">
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "What is Syntax-Directed Translation (SDT)?",
+                options: [
+                    "A method that translates source code directly to machine code using syntax analysis",
+                    "A framework that attaches semantic rules to grammar productions to compute information during parsing",
+                    "A technique for optimizing code after compilation",
+                    "A type of lexical analyzer that handles semantic actions"
+                ],
+                correct: 1
+            },
+            {
+                question: "Which type of attribute gets its value from its children's attributes in the parse tree?",
+                options: [
+                    "Inherited attribute",
+                    "Synthesized attribute",
+                    "Marker non-terminal",
+                    "Semantic action"
+                ],
+                correct: 1
+            },
+            {
+                question: "What is the primary characteristic of an S-attributed definition?",
+                options: [
+                    "It uses both synthesized and inherited attributes",
+                    "It uses only synthesized attributes",
+                    "It uses only inherited attributes",
+                    "It requires multiple passes over the parse tree"
+                ],
+                correct: 1
+            },
+            {
+                question: "Consider the grammar rule: E → E1 + T { print('+') }\nWhat does this semantic action represent?",
+                options: [
+                    "A marker non-terminal",
+                    "An embedded action",
+                    "A synthesized attribute computation",
+                    "An inherited attribute assignment"
+                ],
+                correct: 1
+            },
+            {
+                question: "Which of the following is TRUE about inherited attributes?",
+                options: [
+                    "They can only be computed after the entire parse tree is built",
+                    "They depend on parent and/or sibling attributes",
+                    "They are computed using only bottom-up evaluation",
+                    "They are not suitable for top-down parsing"
+                ],
+                correct: 1
+            },
+            {
+                question: "What is the purpose of a marker non-terminal in SDT?",
+                options: [
+                    "To replace terminals in the grammar",
+                    "To mark positions where semantic actions should be inserted",
+                    "To indicate the start of a new production",
+                    "To simplify the grammar structure"
+                ],
+                correct: 1
+            },
+            {
+                question: "In the context of SDT, what is an attribute grammar?",
+                options: [
+                    "A grammar that checks only the syntax of a program",
+                    "A context-free grammar with attributes and semantic rules attached to productions",
+                    "A grammar that generates only semantic actions",
+                    "A type of regular grammar"
+                ],
+                correct: 1
+            },
+            {
+                question: "Which SDT scheme is suitable for implementation with recursive descent parsers?",
+                options: [
+                    "L-attributed definitions",
+                    "S-attributed definitions",
+                    "Any syntax-directed definition",
+                    "Only annotated parse trees"
+                ],
+                correct: 0
+            },
+            {
+                question: "What does the following SDT rule accomplish?\nS -> id = E { gen('mov', E.addr, id.place) }",
+                options: [
+                    "It generates three-address code for an assignment statement",
+                    "It performs type checking for the assignment",
+                    "It creates a new symbol table entry",
+                    "It validates the syntax of the assignment"
+                ],
+                correct: 0
+            },
+            {
+                question: "Which evaluation order is natural for synthesized attributes?",
+                options: [
+                    "Top-down, left-to-right",
+                    "Bottom-up, post-order",
+                    "Right-to-left",
+                    "Pre-order traversal"
+                ],
+                correct: 1
+            },
+            {
+                question: "Which of the following is NOT a component of SDT?",
+                options: [
+                    "Attribute grammar",
+                    "Semantic rules",
+                    "Lexical analyzer",
+                    "Production rules with annotations"
+                ],
+                correct: 2
+            },
+            {
+                question: "What does the 'L' stand for in L-attributed definitions?",
+                options: [
+                    "Linear",
+                    "Left-to-right",
+                    "Lexical",
+                    "Logical"
+                ],
+                correct: 1
+            },
+            {
+                question: "In which parsing method are embedded semantic actions naturally executed?",
+                options: [
+                    "Recursive descent parsing",
+                    "LL(1) parsing",
+                    "LR parsing",
+                    "All parsing methods"
+                ],
+                correct: 2
+            },
+            {
+                question: "What is the main advantage of S-attributed definitions?",
+                options: [
+                    "They support inherited attributes",
+                    "They can be evaluated during top-down parsing",
+                    "They can be evaluated during bottom-up parsing with a single pass",
+                    "They require no semantic actions"
+                ],
+                correct: 2
+            },
+            {
+                question: "Which attribute is typically used to pass type information from a declaration to identifiers?",
+                options: [
+                    "Synthesized attribute",
+                    "Inherited attribute",
+                    "Marker attribute",
+                    "Terminal attribute"
+                ],
+                correct: 1
+            },
+            {
+                question: "In the production A -> B { action } C, how is the semantic action implemented in bottom-up parsing?",
+                options: [
+                    "The action is executed before parsing B",
+                    "The action is executed when B is reduced",
+                    "The action is executed after C is parsed",
+                    "A marker non-terminal is inserted between B and C"
+                ],
+                correct: 3
+            },
+            {
+                question: "What is a parse tree with attribute values called?",
+                options: [
+                    "Annotated tree",
+                    "Syntax tree",
+                    "Derivative tree",
+                    "Semantic tree"
+                ],
+                correct: 0
+            },
+            {
+                question: "Which of the following is TRUE about circular attribute dependencies?",
+                options: [
+                    "They are desirable in SDT",
+                    "They make attribute evaluation impossible",
+                    "They can be resolved by multiple passes",
+                    "They only affect inherited attributes"
+                ],
+                correct: 1
+            },
+            {
+                question: "The value of a number token (e.g., num.lexval) is an example of:",
+                options: [
+                    "An inherited attribute",
+                    "A synthesized attribute",
+                    "A marker attribute",
+                    "An action attribute"
+                ],
+                correct: 1
+            },
+            {
+                question: "In which direction do synthesized attributes flow in the parse tree?",
+                options: [
+                    "From parent to children",
+                    "From children to parent",
+                    "Horizontally between siblings",
+                    "In both directions"
+                ],
+                correct: 1
+            },
+            {
+                question: "What is the primary purpose of semantic actions in SDT?",
+                options: [
+                    "To perform lexical analysis",
+                    "To generate intermediate code, perform type checking, or build symbol tables",
+                    "To validate the grammar",
+                    "To reduce parsing conflicts"
+                ],
+                correct: 1
+            },
+            {
+                question: "Which parser can directly handle L-attributed definitions without transformation?",
+                options: [
+                    "LR parser",
+                    "Recursive descent parser",
+                    "SLR parser",
+                    "LALR parser"
+                ],
+                correct: 1
+            },
+            {
+                question: "In the production A -> X Y Z, if Z has an inherited attribute Z.inh, which attributes can Z.inh depend on?",
+                options: [
+                    "Only Y.synth",
+                    "Only A.inh",
+                    "A.inh and attributes of X and Y",
+                    "Any attribute in the parse tree"
+                ],
+                correct: 2
+            },
+            {
+                question: "What is the 'synthesized attribute' of a non-terminal that represents an expression?",
+                options: [
+                    "Its parse tree structure",
+                    "Its computed value or address",
+                    "Its grammar production",
+                    "Its token type"
+                ],
+                correct: 1
+            },
+            {
+                question: "Which of the following is NOT a characteristic of L-attributed definitions?",
+                options: [
+                    "Can be evaluated in single left-to-right pass",
+                    "Suitable for top-down parsing",
+                    "Only synthesized attributes are used",
+                    "Inherited attributes depend on left siblings"
+                ],
+                correct: 2
+            },
+            {
+                question: "In SDT, semantic actions can only be executed after the entire parse tree is constructed.",
+                options: ["True", "False"],
+                correct: 1
+            },
+            {
+                question: "All S-attributed definitions are also L-attributed definitions.",
+                options: ["True", "False"],
+                correct: 0
+            },
+            {
+                question: "Inherited attributes can be evaluated in a single pass using a bottom-up parser.",
+                options: ["True", "False"],
+                correct: 1
+            },
+            {
+                question: "The semantic rules in an SDD can reference any attribute in the parse tree.",
+                options: ["True", "False"],
+                correct: 1
+            },
+            {
+                question: "SDT can be used for both type checking and intermediate code generation in a compiler.",
+                options: ["True", "False"],
+                correct: 0
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        function loadQuestion() {
+            const quizContainer = document.getElementById('quiz-container');
+            const q = questions[currentQuestion];
+            
+            let questionText = q.question;
+            if (questionText.includes('\n')) {
+                questionText = questionText.replace(/\n/g, '<br>');
+            }
+
+            let optionsHTML = q.options.map((option, index) => `
+                <div class="option" onclick="selectOption(${index})" data-index="${index}">
+                    ${option}
+                </div>
+            `).join('');
+
+            quizContainer.innerHTML = `
+                <div class="question-number">Question ${currentQuestion + 1} of ${questions.length}</div>
+                <div class="question">${questionText}</div>
+                <div class="options">${optionsHTML}</div>
+                <div class="feedback" id="feedback">
+                    <h3 id="feedback-title"></h3>
+                    <p id="feedback-text"></p>
+                </div>
+                <div class="navigation">
+                    <button class="btn btn-primary" onclick="prevQuestion()" ${currentQuestion === 0 ? 'disabled' : ''}>Previous</button>
+                    <button class="btn btn-primary" onclick="nextQuestion()" id="next-btn" disabled>Next</button>
+                </div>
+            `;
+
+            updateProgress();
+            answered = false;
+        }
+
+        function selectOption(index) {
+            if (answered) return;
+            
+            const q = questions[currentQuestion];
+            const options = document.querySelectorAll('.option');
+            const feedback = document.getElementById('feedback');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackText = document.getElementById('feedback-text');
+            const nextBtn = document.getElementById('next-btn');
+
+            answered = true;
+            nextBtn.disabled = false;
+
+            options.forEach(opt => {
+                opt.classList.add('disabled');
+                const optIndex = parseInt(opt.dataset.index);
+                if (optIndex === q.correct) {
+                    opt.classList.add('correct');
+                }
+            });
+
+            if (index === q.correct) {
+                options[index].classList.add('correct');
+                feedback.className = 'feedback show correct';
+                feedbackTitle.textContent = 'Correct!';
+                feedbackText.textContent = 'Great job! You got the right answer.';
+                score++;
+            } else {
+                options[index].classList.add('wrong');
+                feedback.className = 'feedback show wrong';
+                feedbackTitle.textContent = 'Incorrect!';
+                feedbackText.textContent = 'The correct answer is: ' + q.options[q.correct];
+            }
+
+            updateProgress();
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+            } else {
+                showScore();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                loadQuestion();
+            }
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+        }
+
+        function showScore() {
+            const quizContainer = document.getElementById('quiz-container');
+            const percentage = (score / questions.length) * 100;
+        quizContainer.innerHTML = `
+            <div class="score-display">
+                <h2>Quiz Completed!</h2>
+                <div class="score">${score} / ${questions.length}</div>
+                <div class="message">
+                    ${percentage === 100 ? "Perfect score! Excellent work!" :
+                    percentage >= 75 ? "Great job!" :
+                    percentage >= 50 ? "Good effort!" :
+                    "Keep practicing to improve!"}
+                </div>
+                <button class="restart-btn" onclick="restartQuiz()">Restart Quiz</button>
+            </div>
+        `;
+        document.getElementById('progress').style.width = '100%';
+    }
+
+    function restartQuiz() {
+        currentQuestion = 0;
+        score = 0;
+        loadQuestion();
+    }
+
+    // Load the first question on page load
+    window.onload = loadQuestion;
+</script>
+</body>
+</html>
+           
